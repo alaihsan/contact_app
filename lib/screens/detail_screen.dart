@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import '../models/contact_model.dart';
 import '../providers/contact_provider.dart';
 import 'form_screen.dart';
@@ -55,12 +58,28 @@ class DetailScreen extends StatelessWidget {
                       colors: [Color(0xFFE0E0E0), Color(0xFFBDBDBD)],
                     ),
                   ),
-                  child: Center(
-                    child: Text(
-                      currentContact.initials,
-                      style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
+                  child: currentContact.photoBytes != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(45),
+                          child: Image.memory(
+                            Uint8List.fromList(currentContact.photoBytes!),
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : (currentContact.photoPath != null && !kIsWeb)
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(45),
+                              child: Image.file(
+                                File(currentContact.photoPath!),
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Center(
+                              child: Text(
+                                currentContact.initials,
+                                style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                            ),
                 ),
                 const SizedBox(height: 15),
                 Text(

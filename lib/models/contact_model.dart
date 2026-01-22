@@ -5,6 +5,8 @@ class Contact {
   final String phone;
   final String? email;
   final String? company;
+  final String? photoPath;
+  final List<int>? photoBytes;
 
   Contact({
     required this.id,
@@ -13,6 +15,8 @@ class Contact {
     required this.phone,
     this.email,
     this.company,
+    this.photoPath,
+    this.photoBytes,
   });
 
   // Helper untuk mendapatkan inisial (misal: Miftah Firdaus -> MF)

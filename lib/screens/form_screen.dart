@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter/foundation.dart';
 import '../models/contact_model.dart';
 import '../providers/contact_provider.dart';
 
@@ -15,6 +19,7 @@ class FormScreen extends StatefulWidget {
 
 class _FormScreenState extends State<FormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final ImagePicker _imagePicker = ImagePicker();
   
   // Controllers
   late TextEditingController _firstNameController;
@@ -22,6 +27,10 @@ class _FormScreenState extends State<FormScreen> {
   late TextEditingController _phoneController;
   late TextEditingController _emailController;
   late TextEditingController _companyController;
+  
+  // Photo data
+  String? _selectedPhotoPath;
+  List<int>? _selectedPhotoBytes;
 
   @override
   void initState() {
@@ -32,6 +41,8 @@ class _FormScreenState extends State<FormScreen> {
     _phoneController = TextEditingController(text: widget.contact?.phone ?? '');
     _emailController = TextEditingController(text: widget.contact?.email ?? '');
     _companyController = TextEditingController(text: widget.contact?.company ?? '');
+    _selectedPhotoPath = widget.contact?.photoPath;
+    _selectedPhotoBytes = widget.contact?.photoBytes;
   }
 
   @override
@@ -57,6 +68,8 @@ class _FormScreenState extends State<FormScreen> {
           phone: _phoneController.text,
           email: _emailController.text,
           company: _companyController.text,
+          photoPath: _selectedPhotoPath,
+          photoBytes: _selectedPhotoBytes,
         );
         provider.addContact(newContact);
       } else {
@@ -68,11 +81,24 @@ class _FormScreenState extends State<FormScreen> {
           phone: _phoneController.text,
           email: _emailController.text,
           company: _companyController.text,
+          photoPath: _selectedPhotoPath,
+          photoBytes: _selectedPhotoBytes,
         );
         provider.updateContact(updatedContact);
       }
       
       Navigator.pop(context); // Kembali ke halaman sebelumnya
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final XFile? image = await _imagePicker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      final bytes = await image.readAsBytes();
+      setState(() {
+        _selectedPhotoPath = image.path;
+        _selectedPhotoBytes = bytes;
+      });
     }
   }
 
@@ -108,23 +134,53 @@ class _FormScreenState extends State<FormScreen> {
           children: [
             // Icon Foto (Placeholder)
             Center(
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    isEditing ? widget.contact!.initials : "Add\nPhoto",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.blue, 
-                      fontSize: isEditing ? 30 : 14,
-                      fontWeight: FontWeight.bold
-                    ),
+              child: GestureDetector(
+                onTap: _pickImage,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    shape: BoxShape.circle,
                   ),
+                  child: _selectedPhotoBytes != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(50),
+                          child: Image.memory(
+                            Uint8List.fromList(_selectedPhotoBytes!),
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : (_selectedPhotoPath != null && !kIsWeb)
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(50),
+                              child: Image.file(
+                                File(_selectedPhotoPath!),
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.blue,
+                                    size: 36,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    isEditing ? "Change" : "Add\nPhoto",
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.blue,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                 ),
               ),
             ),
